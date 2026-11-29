@@ -1,6 +1,4 @@
-#TODO
-# 
-# """Tests for validators.url using ISP, Logic Coverage, and boundary/branch checks."""
+"""Tests for validators.url using ISP, Logic Coverage, and boundary/branch checks."""
 
 import pytest
 
@@ -17,7 +15,6 @@ def _assert_invalid(result) -> None:
 # ---------------------------------------------------------------------------
 # 1. ISP: Argument type (Table 2 - All validators)
 # ---------------------------------------------------------------------------
-
 
 @pytest.mark.parametrize(
     ("value", "is_valid"),
@@ -69,30 +66,8 @@ def test_url_argument_types(value, is_valid):
 
 
 # ---------------------------------------------------------------------------
-# 2. ISP: Pairwise Coverage (PWC) & Option Flags (Table 2 - url)
+# 2. ISP: Pairwise Coverage (PWC) & Option Flags
 # ---------------------------------------------------------------------------
-# ACoC across (Scheme [3] x Host form [5] x Whitespace/control [2]) alone yields
-# 30 combinations (> 20), before adding option flags. These 15 tests cover every
-# pair across all three Table 2 url characteristics:
-#
-#   ID    | Scheme  | Host form          | Whitespace / control
-#   ------+---------+--------------------+---------------------
-#   pwc1  | Valid   | Hostname           | Absent
-#   pwc2  | Valid   | IPv4               | Absent
-#   pwc3  | Valid   | IPv6               | Present
-#   pwc4  | Valid   | Empty or localhost | Absent
-#   pwc5  | Valid   | Missing            | Present
-#   pwc6  | Invalid | Hostname           | Present
-#   pwc7  | Invalid | IPv4               | Present
-#   pwc8  | Invalid | IPv6               | Absent
-#   pwc9  | Invalid | Empty or localhost | Present
-#   pwc10 | Invalid | Missing            | Absent
-#   pwc11 | file    | Hostname           | Present
-#   pwc12 | file    | IPv4               | Present
-#   pwc13 | file    | IPv6               | Absent
-#   pwc14 | file    | Empty or localhost | Absent
-#   pwc15 | file    | Missing            | Absent
-
 
 @pytest.mark.parametrize(
     ("value", "is_valid"),
@@ -855,6 +830,34 @@ def test_url_schemes(value, is_valid):
 )
 def test_url_auth_netloc_path_and_fragment_edges(value, is_valid):
     """Test auth segments, urlsplit ValueError handling, port bounds, paths, and fragments."""
+    result = url(value)
+    if is_valid:
+        assert result is True
+    else:
+        _assert_invalid(result)
+
+@pytest.mark.parametrize(
+    ("value", "is_valid"),
+    [
+        pytest.param(
+            "http://example.notarealtld", 
+            True, 
+            id="consider_tld_off_by_default"
+        ),
+        pytest.param(
+            "http://example.com./", 
+            False, 
+            id="rfc_1034_off_by_default"
+        ),
+        pytest.param(
+            "http://_sip._tcp.example.com", 
+            False, 
+            id="rfc_2782_off_by_default"
+        ),
+    ],
+)
+def test_url_option_flags_off_by_default(value, is_valid):
+    """Verify that consider_tld, rfc_1034, and rfc_2782 are off when not given."""
     result = url(value)
     if is_valid:
         assert result is True
